@@ -1,0 +1,20 @@
+{
+  "name": "wework-hotdesk-bot",
+  "version": "1.0.0",
+  "description": "Surveille les hot desks WeWork et reserve automatiquement des qu'une place se libere. Notifications Slack.",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AdrienLeKing/wework-hotdesk-bot.git"
+  },
+  "scripts": {
+    "capture": "node capture.mjs",
+    "capture:booking": "node capture-booking.mjs",
+    "watch": "node watch.mjs",
+    "bookings": "node bookings.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.61.0"
+  }
+}

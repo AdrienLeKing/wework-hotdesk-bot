@@ -1,0 +1,32 @@
+# Service systemd — robot de surveillance/reservation WeWork.
+#
+# Installation (adapte les valeurs YOUR_USER et /PATH/TO/ a ton setup) :
+#   1) Copie ce fichier en /etc/systemd/system/wework-seat.service
+#   2) Remplace YOUR_USER (l'utilisateur Linux qui lance le robot) et
+#      /PATH/TO/wework-hotdesk-bot (le dossier ou tu as clone ce repo)
+#   3) sudo systemctl daemon-reload && sudo systemctl enable --now wework-seat
+#
+# Verifier le chemin de node : sudo -u YOUR_USER bash -lc 'command -v node'
+# (ajuster ExecStart si node n'est pas en /usr/bin/node — ex. avec nvm).
+#
+# Logs en direct : journalctl -u wework-seat -f
+
+[Unit]
+Description=WeWork hot desk watcher (reserve une place des qu'elle se libere)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=YOUR_USER
+WorkingDirectory=/PATH/TO/wework-hotdesk-bot
+EnvironmentFile=/PATH/TO/wework-hotdesk-bot/.env
+ExecStart=/usr/bin/node watch.mjs
+Restart=always
+RestartSec=20
+# Redemarre proprement toutes les 6h (limite les fuites memoire du navigateur ; la
+# session est persistee sur disque a chaque cycle, donc aucune reconnexion perdue).
+RuntimeMaxSec=21600
+
+[Install]
+WantedBy=multi-user.target

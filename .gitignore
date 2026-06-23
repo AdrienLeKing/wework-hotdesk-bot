@@ -1,0 +1,12 @@
+# Dependances et secrets — jamais commites
+node_modules/
+.env
+
+# Session WeWork connectee (jetons d'acces) — ignore
+session/
+
+# Sorties de reconnaissance (session + jetons WeWork)
+recon/
+recon-booking/
+
+*.log
