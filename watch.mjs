@@ -284,8 +284,10 @@ async function main() {
   async function cycle() {
     reloadConfig();
     const sig = configSig();
-    if (sig !== lastSig) { lastSig = sig; allDoneNotified = false; await saveAllDoneFlag(false); await slack(`🔧 *Configuration mise à jour* — ${targetsText()} · mode ${CFG.dryRun ? 'test (sans réservation)' : 'réel'}.`); }
+    const configChanged = sig !== lastSig;
+    if (configChanged) { lastSig = sig; allDoneNotified = false; await saveAllDoneFlag(false); }
 
+    let bookedThisCycle = 0;
     const mine = await getBookedKeys(); // Set "uuid|date" ou null
     for (const t of CFG.targets) {
       for (const dateStr of targetDates(t)) {
@@ -304,6 +306,7 @@ async function main() {
         if (CFG.dryRun) {
           await slack(`🟢 *[test]* place libre le *${frDate(dateStr)}* — ${lbl} (${avail} dispo). En réel, j'aurais réservé.`);
           booked.add(key); await saveBooked(booked); statusByKey[key] = '[test] place vue';
+          bookedThisCycle++;
           continue;
         }
         log(`Place dispo le ${dateStr} @ ${t.name} → reservation…`);
@@ -311,6 +314,7 @@ async function main() {
         if (out.ok) {
           booked.add(key); await saveBooked(booked); statusByKey[key] = 'réservé ✓';
           await slack(`✅ *Réservé* — hot desk le *${frDate(dateStr)}*\n${lbl} · réservation n°${out.reservationId}\nAnnulation gratuite jusqu'à 24 h avant.`);
+          bookedThisCycle++;
         } else if (out.reason === 'cout') {
           booked.add(key); await saveBooked(booked); statusByKey[key] = 'ignoré (payant)';
           await slack(`⏭️ *${frDate(dateStr)}* — ${lbl} : réservation ignorée.\nLe devis n'est pas gratuit (coût ${out.cost}). Tu as peut-être déjà une place ce jour-là. Rien n'a été réservé.`);
@@ -318,6 +322,18 @@ async function main() {
           statusByKey[key] = 'échec';
           await slack(`⚠️ Échec de réservation le *${frDate(dateStr)}* — ${lbl} (${out.reason}${out.status ? ' HTTP ' + out.status : ''}). ${out.text || ''}`);
         }
+      }
+    }
+
+    // Accuse de reception du changement de .env, UNIQUEMENT s'il reste des dates en attente
+    // (sinon les ✅ Reserve qui viennent d'etre envoyes suffisent — pas la peine de doubler).
+    if (configChanged && bookedThisCycle === 0) {
+      const pending = CFG.targets.map((t) => {
+        const dates = targetDates(t).filter((d) => !isDone(statusByKey[`${t.uuid}|${d}`]));
+        return dates.length ? `*${t.name}* : ${dates.map(frDateShort).join(', ')}` : null;
+      }).filter(Boolean);
+      if (pending.length) {
+        await slack(`📥 *Nouvelles dates en surveillance*${CFG.dryRun ? ' _(mode test)_' : ''}\n${pending.join('\n')}\nJe réserve dès qu'une place se libère.`);
       }
     }
   }

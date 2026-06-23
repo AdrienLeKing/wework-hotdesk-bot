@@ -132,7 +132,7 @@ navigues dessus depuis ton compte — ouvre le devtools réseau pour le récupé
 ## Notifications Slack
 
 - 🔍 **démarrage** — au lancement (uniquement s'il reste des dates à surveiller)
-- 🔧 **configuration mise à jour** — quand le `.env` a changé
+- 📥 **nouvelles dates en surveillance** — quand le `.env` a changé et qu'il reste au moins une date à attendre (silencieux si tout a été réservé immédiatement dans le même cycle — les ✅ Réservé suffisent)
 - 🔄 **toujours en surveillance** — résumé périodique (`HEARTBEAT_HOURS`, défaut 1 h)
 - ✅ **réservé** — une place a été réservée (avec n° de réservation)
 - ⏭️ **ignorée** — le devis n'était pas gratuit (déjà une place ce jour-là ?)
