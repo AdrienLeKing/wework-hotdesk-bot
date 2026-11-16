@@ -217,9 +217,13 @@ async function main() {
 
   async function refreshSession(reason) {
     log(`Rechargement de la session (${reason})…`);
+    latestBearer = null;
     await page.goto('https://members.wework.com/workplaceone/content2/bookings/desks', { waitUntil: 'domcontentloaded' }).catch(() => {});
     for (let i = 0; i < 30 && !latestBearer; i++) await page.waitForTimeout(500);
-    await context.storageState({ path: CFG.statePath }).catch(() => {});
+    // N'ecrire la session sur disque que si elle est vivante : une session morte
+    // ecraserait celle qu'on vient de recapturer depuis le Mac.
+    if (latestBearer) await context.storageState({ path: CFG.statePath }).catch(() => {});
+    else log('⚠️  Session expiree : fichier de session laisse intact (a recapturer).');
   }
 
   async function apiFetch(url, { method = 'GET', body = null } = {}) {
